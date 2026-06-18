@@ -4,13 +4,41 @@ import { PORTFOLIO_DATA } from '../constants/data';
 import { Send } from 'lucide-react';
 
 export default function Contact() {
+  // 1. यहाँ हमने 'error' स्टेटस को भी जोड़ दिया है
   const [formState, setFormState] = useState({ name: '', email: '', message: '' });
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success'>('idle');
+  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setStatus('sending');
-    setTimeout(() => setStatus('success'), 1000);
+
+   
+    const accessKey = "d365553b-bc7b-4968-860f-12dacb464728"; 
+
+    const formData = new FormData();
+    formData.append("access_key", accessKey);
+    formData.append("name", formState.name);
+    formData.append("email", formState.email);
+    formData.append("message", formState.message);
+    formData.append("subject", `New Portfolio Message from ${formState.name}`);
+
+    try {
+      const response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData
+      });
+
+      const data = await response.json();
+
+      if (data.success) {
+        setStatus('success');
+        setFormState({ name: '', email: '', message: '' }); 
+      } else {
+        setStatus('error');
+      }
+    } catch (error) {
+      setStatus('error');
+    }
   };
 
   return (
@@ -37,10 +65,13 @@ export default function Contact() {
                 <input type="email" placeholder="Email" required className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500" value={formState.email} onChange={e => setFormState({...formState, email: e.target.value})} />
               </div>
               <textarea placeholder="Message" rows={4} required className="w-full bg-black border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-blue-500 resize-none" value={formState.message} onChange={e => setFormState({...formState, message: e.target.value})} />
-              <button type="submit" disabled={status !== 'idle'} className="w-full bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors">
+              
+              {status === 'success' && <p className="text-green-500 text-sm">Message sent successfully!</p>}
+              <button type="submit" disabled={status === 'sending'} className="w-full bg-blue-600 hover:bg-blue-500 text-white text-sm py-2.5 rounded-lg flex items-center justify-center gap-2 transition-colors">
                 {status === 'idle' && <><p>Transmit Message</p> <Send size={14} /></>}
                 {status === 'sending' && "Processing..."}
                 {status === 'success' && "Message Sent ✓"}
+                {status === 'error' && "Something went wrong. Try again!"}
               </button>
             </form>
           </div>
